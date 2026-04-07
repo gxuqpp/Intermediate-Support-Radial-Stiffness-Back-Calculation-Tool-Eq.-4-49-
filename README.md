@@ -1,0 +1,1 @@
+# Intermediate-Support-Radial-Stiffness-Back-Calculation-Tool-Eq.-4-49-
