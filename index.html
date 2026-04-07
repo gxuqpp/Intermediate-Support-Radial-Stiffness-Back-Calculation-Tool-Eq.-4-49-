@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中间支撑橡胶弹性元件 · 径向刚度反算工具</title>
+<style>
+:root{
+  --bg:#0d1520;--panel:#111e30;--card:#162035;--border:#1e3050;--border2:#2a4070;
+  --accent:#4d9fff;--accent2:#3ddc84;--warn:#ffd166;--danger:#ff6b6b;
+  --text:#dce8f8;--muted:#7a9cc0;--mono:'Courier New',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:"微软雅黑","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;}
+.hdr{background:linear-gradient(135deg,#08111e,#122040);border-bottom:1px solid var(--border2);padding:14px 24px;display:flex;align-items:center;gap:16px;}
+.hdr h1{font-size:18px;font-weight:700;color:#fff;}
+.hdr p{font-size:12px;color:var(--muted);margin-top:2px;}
+.hdr-badge{margin-left:auto;background:#1a3060;color:var(--accent);font-size:11px;font-family:var(--mono);padding:4px 12px;border-radius:10px;border:1px solid var(--accent);white-space:nowrap;}
+.layout{display:grid;grid-template-columns:320px 1fr;height:calc(100vh - 60px);}
+.sidebar{background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:14px;}
+.main{overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;}
+
+/* Sidebar */
+.pgroup{background:var(--card);border:1px solid var(--border2);border-radius:6px;margin-bottom:10px;}
+.pghead{padding:8px 13px;border-bottom:1px solid var(--border2);font-size:12px;font-family:var(--mono);color:var(--accent);display:flex;align-items:center;gap:8px;}
+.pghead .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);}
+.pgbody{padding:12px;}
+.field{margin-bottom:10px;}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;font-family:var(--mono);}
+.field label em{color:var(--warn);font-style:normal;font-weight:600;}
+.field input[type=number],.field select{width:100%;padding:6px 9px;background:#0a1422;border:1px solid var(--border2);border-radius:4px;color:var(--text);font-size:13px;font-family:var(--mono);}
+.field input[type=range]{width:100%;accent-color:var(--accent);}
+.field input:focus,.field select:focus{outline:none;border-color:var(--accent);}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.sl{font-size:11px;font-family:var(--mono);color:var(--accent);margin:8px 0 5px;}
+.preset-select{width:100%;padding:6px 9px;background:#0a1422;border:1px solid var(--border2);border-radius:4px;color:var(--text);font-size:12px;}
+.btn-calc{width:100%;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:5px;font-size:14px;font-weight:700;cursor:pointer;margin-top:8px;font-family:"微软雅黑",sans-serif;letter-spacing:.5px;}
+.btn-calc:hover{background:#3a8de0;}
+.mode-row{display:flex;gap:8px;margin-bottom:8px;}
+.mode-btn{flex:1;padding:7px 4px;border-radius:4px;border:1px solid var(--border2);background:#0a1422;color:var(--muted);font-size:12px;cursor:pointer;text-align:center;}
+.mode-btn.active{border-color:var(--accent);color:var(--accent);background:#0d2040;}
+
+/* Main area */
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.panel{background:var(--panel);border:1px solid var(--border2);border-radius:6px;}
+.ph{padding:8px 14px;border-bottom:1px solid var(--border2);font-size:12px;font-family:var(--mono);color:var(--accent);display:flex;align-items:center;gap:8px;}
+.ph .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);}
+.pb{padding:14px;}
+
+/* Result cards */
+.rcard{background:var(--card);border:1px solid var(--border2);border-radius:5px;padding:12px 14px;text-align:center;}
+.rcard .rl{font-size:11px;color:var(--muted);margin-bottom:5px;font-family:var(--mono);}
+.rcard .rv{font-size:22px;font-weight:700;font-family:var(--mono);}
+.rcard .ru{font-size:11px;color:var(--muted);margin-top:2px;}
+.rcard.ok .rv{color:var(--accent2);}
+.rcard.warn .rv{color:var(--warn);}
+.rcard.info .rv{color:var(--accent);}
+.rcard.danger .rv{color:var(--danger);}
+
+/* Steps */
+.step{background:var(--card);border:1px solid var(--border2);border-radius:6px;padding:12px 14px;margin-bottom:10px;position:relative;padding-left:50px;}
+.step-num{position:absolute;left:14px;top:12px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;font-family:var(--mono);}
+.step-title{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:6px;}
+.step-formula{background:#070f1a;border:1px solid var(--border2);border-radius:4px;padding:8px 12px;font-family:var(--mono);font-size:12px;color:#a0c4e8;margin:6px 0;line-height:1.8;}
+.step-result{font-size:13px;font-family:var(--mono);color:var(--accent2);font-weight:700;margin-top:4px;}
+.step-note{font-size:11px;color:var(--muted);margin-top:4px;}
+
+/* Zone indicator */
+.zone-bar{height:12px;border-radius:6px;margin:8px 0 4px;position:relative;overflow:visible;}
+.zone-marker{position:absolute;top:-4px;width:3px;height:20px;border-radius:2px;background:#fff;transform:translateX(-50%);}
+.zone-label{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px;}
+
+/* Table */
+.ref-tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.ref-tbl th{background:#0d1e35;padding:7px 10px;text-align:left;color:var(--muted);border:1px solid var(--border2);font-family:var(--mono);}
+.ref-tbl td{padding:6px 10px;border:1px solid var(--border2);}
+.ref-tbl tr:hover td{background:#0d1e35;}
+.ref-tbl .hi{color:var(--accent2);font-weight:700;font-family:var(--mono);}
+.ref-tbl .match{background:#0d2a1a!important;}
+
+canvas{display:block;width:100%;}
+.verdict{padding:10px 14px;border-radius:5px;font-size:13px;font-weight:700;margin-top:8px;text-align:center;letter-spacing:.5px;}
+.verdict.ok{background:#0d2a1a;border:1px solid var(--accent2);color:var(--accent2);}
+.verdict.warn{background:#2a2000;border:1px solid var(--warn);color:var(--warn);}
+.verdict.danger{background:#2a0d0d;border:1px solid var(--danger);color:var(--danger);}
+user-select: none
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div style="font-size:26px">⚙</div>
+  <div>
+    <h1>中间支撑橡胶弹性元件 · 径向刚度反算工具</h1>
+    <p>汽车传动轴中间支撑设计 — 固有频率 / 刚度 / 轴承位移 交互计算</p>
+  </div>
+  <div class="hdr-badge">OFFLINE · 教学版</div>
+</div>
+
+<div class="layout">
+<!-- ═══════════════ 侧边栏 ═══════════════ -->
+<aside class="sidebar">
+
+  <div class="pgroup">
+    <div class="pghead"><span class="dot"></span>预设车型快速导入</div>
+    <div class="pgbody">
+      <select class="preset-select" onchange="loadPreset(this.value)">
+        <option value="">— 选择预设车型 —</option>
+        <option value="sedan">后驱轿车（BMW 5系风格）</option>
+        <option value="suv">四驱SUV（丰田陆巡风格）</option>
+        <option value="lt">轻型货车（五十铃ELF风格）</option>
+        <option value="mt">中型货车（商用车）</option>
+        <option value="sport">运动轿车（高转速）</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="pgroup">
+    <div class="pghead"><span class="dot"></span>发动机 & 传动系参数</div>
+    <div class="pgbody">
+      <div class="g2">
+        <div class="field"><label><em>n_idle</em> 怠速 (rpm)</label><input type="number" id="n_idle" value="750" min="500" max="1200" step="50"></div>
+        <div class="field"><label><em>n_max</em> 最高转速 (rpm)</label><input type="number" id="n_max" value="6000" min="2000" max="9000" step="100"></div>
+        <div class="field"><label><em>ig_top</em> 最高档传动比</label><input type="number" id="ig_top" value="0.793" min="0.5" max="1.5" step="0.001"></div>
+        <div class="field"><label><em>i₀</em> 主减速比</label><input type="number" id="i0" value="3.909" min="2.0" max="7.0" step="0.001"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pgroup">
+    <div class="pghead"><span class="dot"></span>中间支撑结构参数</div>
+    <div class="pgbody">
+      <div class="field">
+        <label><em>m_eq</em> 传动轴等效集中质量 (kg)</label>
+        <input type="range" id="m_eq_sl" min="20" max="400" value="120" oninput="document.getElementById('m_eq').value=this.value;calc()">
+        <div style="display:flex;justify-content:space-between;margin-top:2px;">
+          <input type="number" id="m_eq" value="120" min="20" max="400" step="1" style="width:90px" oninput="document.getElementById('m_eq_sl').value=this.value;calc()">
+          <span style="font-size:11px;color:var(--muted);align-self:center">kg</span>
+        </div>
+      </div>
+      <div class="field">
+        <label><em>F_r</em> 径向静载荷估算 (N)</label>
+        <div class="g2">
+          <input type="number" id="Fr" value="600" min="100" max="5000" step="50">
+          <select id="Fr_mode" onchange="calc()">
+            <option value="manual">手动输入</option>
+            <option value="auto">按质量自动估算</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label><em>δ_max</em> 轴承最大允许径向位移 (mm)</label>
+        <input type="number" id="delta_max" value="1.0" min="0.2" max="3.0" step="0.1">
+      </div>
+    </div>
+  </div>
+
+  <div class="pgroup">
+    <div class="pghead"><span class="dot"></span>设计策略</div>
+    <div class="pgbody">
+      <div class="mode-row">
+        <div class="mode-btn active" id="m_super" onclick="setMode('super')">超临界设计<br><span style="font-size:10px;color:var(--muted)">fn &lt; 0.7×f_idle</span></div>
+        <div class="mode-btn" id="m_sub" onclick="setMode('sub')">次临界设计<br><span style="font-size:10px;color:var(--muted)">fn &gt; 1.3×f_max</span></div>
+      </div>
+      <div class="field">
+        <label><em>安全系数</em>（超：0.5～0.7 / 次：1.3～1.5）</label>
+        <input type="number" id="safety" value="0.65" min="0.3" max="1.6" step="0.05" oninput="calc()">
+      </div>
+      <div class="field">
+        <label><em>动/静刚度比</em> λ（典型1.2～1.5）</label>
+        <input type="number" id="lambda" value="1.3" min="1.0" max="2.0" step="0.05" oninput="calc()">
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calc()">▶ 立即计算</button>
+
+</aside>
+
+<!-- ═══════════════ 主区域 ═══════════════ -->
+<div class="main">
+
+  <!-- 结果卡片行 -->
+  <div class="row3" id="result_cards">
+    <div class="rcard info"><div class="rl">传动轴支撑点转速范围</div><div class="rv" id="r_nshaft">—</div><div class="ru">rpm（最高档）</div></div>
+    <div class="rcard info"><div class="rl">传动轴旋转激励频率范围</div><div class="rv" id="r_frange">—</div><div class="ru">Hz（怠速 ~ 最高转速）</div></div>
+    <div class="rcard info"><div class="rl">支撑系统固有频率目标</div><div class="rv" id="r_fn_target">—</div><div class="ru">Hz</div></div>
+    <div class="rcard ok"><div class="rl">所需静态径向刚度 kr_s</div><div class="rv" id="r_kr_s">—</div><div class="ru">N/mm</div></div>
+    <div class="rcard ok"><div class="rl">所需动态径向刚度 kr_d</div><div class="rv" id="r_kr_d">—</div><div class="ru">N/mm（λ×kr_s）</div></div>
+    <div class="rcard ok"><div class="rl">轴承最大径向位移</div><div class="rv" id="r_delta">—</div><div class="ru">mm（Fr/kr_s）</div></div>
+  </div>
+
+  <!-- 综合判定 -->
+  <div class="verdict ok" id="verdict_box">请输入参数后点击计算</div>
+
+  <!-- 步骤 + 频率图 -->
+  <div class="row2">
+    <!-- 计算步骤 -->
+    <div>
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-title">计算传动轴旋转转速</div>
+        <div class="step-formula" id="s1_formula">n_shaft = n_engine ÷ (ig_top × i₀)</div>
+        <div class="step-result" id="s1_result">—</div>
+        <div class="step-note">传动轴实际转速 = 发动机转速 ÷ 最高档总传动比</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-title">计算传动轴旋转激励频率</div>
+        <div class="step-formula" id="s2_formula">f = n_shaft ÷ 60 [Hz]</div>
+        <div class="step-result" id="s2_result">—</div>
+        <div class="step-note">一阶激励频率 = 转速(rpm) ÷ 60，二阶为其2倍</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-title">确定固有频率目标</div>
+        <div class="step-formula" id="s3_formula">超临界：fn_target = 安全系数 × f_idle</div>
+        <div class="step-result" id="s3_result">—</div>
+        <div class="step-note" id="s3_note">超临界设计：fn 低于怠速激励频率，使系统在正常转速范围内避开共振</div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-title">反算径向静刚度 kr_s</div>
+        <div class="step-formula">kr_s = m_eq × (2π × fn_target)²  [N/m → N/mm]</div>
+        <div class="step-result" id="s4_result">—</div>
+        <div class="step-note">由 fn = (1/2π)√(kr/m) 反解 kr，注意换算单位</div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-title">验证轴承径向位移</div>
+        <div class="step-formula" id="s5_formula">δ = Fr ÷ kr_s [mm]</div>
+        <div class="step-result" id="s5_result">—</div>
+        <div class="step-note" id="s5_note">若 δ 超限，需提高 kr（代价：隔振效果下降）</div>
+      </div>
+    </div>
+
+    <!-- 频率谱图 -->
+    <div class="panel">
+      <div class="ph"><span class="dot"></span>频率谱 — 激励区 · 共振禁区 · 设计点</div>
+      <div class="pb">
+        <canvas id="specChart" height="340"></canvas>
+        <div id="spec_legend" style="margin-top:10px;font-size:11px;color:var(--muted);line-height:2;">
+          <span style="display:inline-block;width:12px;height:12px;background:#ff6b6b;border-radius:2px;vertical-align:middle;margin-right:4px"></span>共振禁区（0.7×f_idle ~ 1.3×f_max）
+          <span style="display:inline-block;width:12px;height:12px;background:#3ddc84;border-radius:2px;vertical-align:middle;margin:0 4px 0 12px"></span>超临界安全区
+          <span style="display:inline-block;width:12px;height:12px;background:#4d9fff;border-radius:2px;vertical-align:middle;margin:0 4px 0 12px"></span>次临界安全区
+          <span style="display:inline-block;width:3px;height:14px;background:#fff;vertical-align:middle;margin:0 4px 0 12px"></span>设计点 fn
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- kr-fn曲线 + 参考车型 -->
+  <div class="row2">
+    <div class="panel">
+      <div class="ph"><span class="dot"></span>kr — fn 关系曲线（m_eq 固定）</div>
+      <div class="pb">
+        <canvas id="krfnChart" height="260"></canvas>
+        <div style="margin-top:8px;font-size:11px;color:var(--muted)">
+          拖动左侧滑块改变等效质量，观察曲线如何平移 · 竖线 = 当前设计点
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span class="dot"></span>参考车型径向刚度对比</div>
+      <div class="pb">
+        <canvas id="refChart" height="260"></canvas>
+        <div id="ref_match" style="margin-top:8px;font-size:12px;color:var(--accent2)">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 参考数据表 -->
+  <div class="panel">
+    <div class="ph"><span class="dot"></span>参考车型径向刚度数据库（可比对）</div>
+    <div class="pb">
+      <table class="ref-tbl" id="refTable">
+        <thead><tr>
+          <th>车辆类别</th><th>代表车型</th><th>径向刚度 kr（N/mm）</th><th>固有频率估算（Hz）</th><th>与计算值比较</th>
+        </tr></thead>
+        <tbody id="ref_tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+const REF = [
+  {cat:'乘用车（后驱）',model:'BMW 5系 E60',kr_lo:300,kr_hi:450,m:130},
+  {cat:'乘用车（后驱）',model:'奔驰 E级 W212',kr_lo:350,kr_hi:500,m:140},
+  {cat:'乘用车（后驱）',model:'丰田皇冠 S180',kr_lo:250,kr_hi:400,m:110},
+  {cat:'乘用车（后驱）',model:'捷豹 XF X260',kr_lo:400,kr_hi:600,m:160},
+  {cat:'SUV / 四驱',model:'丰田陆地巡洋舰 200',kr_lo:600,kr_hi:900,m:200},
+  {cat:'SUV / 四驱',model:'三菱帕杰罗 V80',kr_lo:700,kr_hi:1000,m:210},
+  {cat:'SUV / 四驱',model:'日产途乐 Y62',kr_lo:800,kr_hi:1100,m:230},
+  {cat:'轻型货车',model:'五十铃 ELF N系',kr_lo:800,kr_hi:1200,m:220},
+  {cat:'轻型货车',model:'福特全顺 V362',kr_lo:700,kr_hi:1000,m:190},
+  {cat:'中型货车',model:'依维柯 Daily 4×2',kr_lo:1000,kr_hi:1400,m:280},
+  {cat:'中型货车',model:'五十铃 FTR',kr_lo:1200,kr_hi:1800,m:320},
+];
+
+const PRESETS = {
+  sedan: {n_idle:800,n_max:6500,ig_top:0.793,i0:3.909,m_eq:120,Fr:500,delta_max:1.0,safety:0.65,lambda:1.25,mode:'super'},
+  suv:   {n_idle:750,n_max:5200,ig_top:0.820,i0:4.10 ,m_eq:200,Fr:900,delta_max:1.2,safety:0.60,lambda:1.30,mode:'super'},
+  lt:    {n_idle:700,n_max:3800,ig_top:0.770,i0:5.125,m_eq:220,Fr:1200,delta_max:1.5,safety:0.65,lambda:1.35,mode:'super'},
+  mt:    {n_idle:650,n_max:3200,ig_top:0.730,i0:5.833,m_eq:300,Fr:2000,delta_max:2.0,safety:0.60,lambda:1.40,mode:'super'},
+  sport: {n_idle:900,n_max:8000,ig_top:0.680,i0:3.307,m_eq:110,Fr:400,delta_max:0.8,safety:0.55,lambda:1.20,mode:'super'},
+};
+
+let designMode = 'super';
+
+function setMode(m){
+  designMode = m;
+  document.getElementById('m_super').classList.toggle('active', m==='super');
+  document.getElementById('m_sub').classList.toggle('active', m==='sub');
+  const sf = document.getElementById('safety');
+  sf.value = m==='super' ? 0.65 : 1.35;
+  calc();
+}
+
+function loadPreset(key){
+  if(!key) return;
+  const p = PRESETS[key];
+  document.getElementById('n_idle').value = p.n_idle;
+  document.getElementById('n_max').value = p.n_max;
+  document.getElementById('ig_top').value = p.ig_top;
+  document.getElementById('i0').value = p.i0;
+  document.getElementById('m_eq').value = p.m_eq;
+  document.getElementById('m_eq_sl').value = p.m_eq;
+  document.getElementById('Fr').value = p.Fr;
+  document.getElementById('delta_max').value = p.delta_max;
+  document.getElementById('safety').value = p.safety;
+  document.getElementById('lambda').value = p.lambda;
+  setMode(p.mode);
+  calc();
+}
+
+function gv(id){ return parseFloat(document.getElementById(id).value)||0; }
+
+function calc(){
+  const n_idle  = gv('n_idle');
+  const n_max   = gv('n_max');
+  const ig_top  = gv('ig_top');
+  const i0      = gv('i0');
+  const m_eq    = gv('m_eq');
+  const delta_max = gv('delta_max');
+  const safety  = gv('safety');
+  const lambda  = gv('lambda');
+
+  let Fr = gv('Fr');
+  if(document.getElementById('Fr_mode').value === 'auto'){
+    Fr = m_eq * 9.81 * 0.35;
+    document.getElementById('Fr').value = Fr.toFixed(0);
+  }
+
+  // Step 1: shaft speed
+  const total_ratio = ig_top * i0;
+  const n_shaft_idle = n_idle / total_ratio;
+  const n_shaft_max  = n_max  / total_ratio;
+
+  // Step 2: excitation frequency
+  const f_idle = n_shaft_idle / 60;
+  const f_max  = n_shaft_max  / 60;
+
+  // Step 3: fn target
+  let fn_target;
+  if(designMode === 'super'){
+    fn_target = safety * f_idle;
+  } else {
+    fn_target = safety * f_max;
+  }
+
+  // Step 4: kr_s
+  const omega_n = 2 * Math.PI * fn_target;
+  const kr_s_Nm = m_eq * omega_n * omega_n;   // N/m
+  const kr_s = kr_s_Nm / 1000;                 // N/mm
+  const kr_d = kr_s * lambda;
+
+  // Step 5: displacement
+  const delta = Fr / kr_s;
+
+  // ── Update result cards
+  document.getElementById('r_nshaft').textContent = n_shaft_idle.toFixed(0)+' ~ '+n_shaft_max.toFixed(0);
+  document.getElementById('r_frange').textContent = f_idle.toFixed(1)+' ~ '+f_max.toFixed(1);
+  document.getElementById('r_fn_target').textContent = fn_target.toFixed(2);
+
+  const krs_el = document.getElementById('r_kr_s');
+  const krd_el = document.getElementById('r_kr_d');
+  const del_el = document.getElementById('r_delta');
+  krs_el.textContent = kr_s.toFixed(1);
+  krd_el.textContent = kr_d.toFixed(1);
+  del_el.textContent = delta.toFixed(2);
+
+  // Color based on delta
+  krs_el.parentElement.className = 'rcard ' + (delta<=delta_max?'ok':'warn');
+  del_el.parentElement.className = 'rcard ' + (delta<=delta_max?'ok':'danger');
+
+  // ── Update steps
+  document.getElementById('s1_formula').textContent =
+    `n_shaft = n_engine ÷ (ig_top × i₀) = n ÷ (${ig_top}×${i0}) = n ÷ ${total_ratio.toFixed(3)}`;
+  document.getElementById('s1_result').textContent =
+    `怠速: ${n_shaft_idle.toFixed(0)} rpm | 最高: ${n_shaft_max.toFixed(0)} rpm`;
+
+  document.getElementById('s2_result').textContent =
+    `f_idle = ${f_idle.toFixed(2)} Hz | f_max = ${f_max.toFixed(2)} Hz | 二阶: ${(2*f_max).toFixed(1)} Hz`;
+
+  if(designMode==='super'){
+    document.getElementById('s3_formula').textContent =
+      `超临界：fn_target = ${safety} × f_idle = ${safety} × ${f_idle.toFixed(2)}`;
+    document.getElementById('s3_note').textContent =
+      `超临界设计：fn 低于怠速激励，系统在全部工作转速下均处于过临界状态（已过共振区）`;
+  } else {
+    document.getElementById('s3_formula').textContent =
+      `次临界：fn_target = ${safety} × f_max = ${safety} × ${f_max.toFixed(2)}`;
+    document.getElementById('s3_note').textContent =
+      `次临界设计：fn 高于最高转速激励，系统始终未进入共振区（刚度较大，适合商用车）`;
+  }
+  document.getElementById('s3_result').textContent = `fn_target = ${fn_target.toFixed(3)} Hz`;
+
+  document.getElementById('s4_result').textContent =
+    `kr_s = ${m_eq} × (2π×${fn_target.toFixed(3)})² / 1000 = ${kr_s.toFixed(1)} N/mm | kr_d = ${kr_d.toFixed(1)} N/mm`;
+
+  document.getElementById('s5_formula').textContent =
+    `δ = Fr ÷ kr_s = ${Fr.toFixed(0)} ÷ ${kr_s.toFixed(1)} = ${delta.toFixed(2)} mm（允许: ≤${delta_max} mm）`;
+  document.getElementById('s5_result').textContent =
+    delta <= delta_max
+      ? `✓ 位移合格：${delta.toFixed(2)} mm ≤ ${delta_max} mm，刚度选取有效`
+      : `⚠ 位移超限：${delta.toFixed(2)} mm > ${delta_max} mm，需提高 kr（↑ 安全系数 或 ↓ 允许位移）`;
+  document.getElementById('s5_result').style.color = delta<=delta_max ? 'var(--accent2)' : 'var(--danger)';
+
+  // ── Verdict
+  const vbox = document.getElementById('verdict_box');
+  if(kr_s < 0 || !isFinite(kr_s)){
+    vbox.textContent = '参数异常，请检查输入';
+    vbox.className='verdict warn';
+  } else if(delta > delta_max * 1.5){
+    vbox.textContent = `⚠ 轴承位移严重超限（${delta.toFixed(2)} mm），建议大幅提高刚度或增大允许位移`;
+    vbox.className='verdict danger';
+  } else if(delta > delta_max){
+    vbox.textContent = `位移略超限（${delta.toFixed(2)} mm > ${delta_max} mm），可适当提高安全系数或采用动态放大系数修正`;
+    vbox.className='verdict warn';
+  } else {
+    const zone = designMode==='super'?'超临界':'次临界';
+    vbox.textContent = `✓ ${zone}设计合格 — 推荐静态刚度 ${kr_s.toFixed(0)} N/mm，动态刚度 ${kr_d.toFixed(0)} N/mm，轴承位移 ${delta.toFixed(2)} mm（合格）`;
+    vbox.className='verdict ok';
+  }
+
+  // ── Draw charts
+  drawSpec(f_idle, f_max, fn_target, designMode);
+  drawKrFn(m_eq, kr_s, fn_target);
+  drawRef(kr_s);
+  buildRefTable(kr_s, m_eq);
+}
+
+// ── 频率谱图
+function drawSpec(f_idle, f_max, fn_target, mode){
+  const cv = document.getElementById('specChart');
+  const W = cv.offsetWidth || 500, H = 340;
+  const dpr = window.devicePixelRatio||1;
+  cv.width=W*dpr; cv.height=H*dpr;
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+
+  const pd={l:60,r:20,t:30,b:50};
+  const cw=W-pd.l-pd.r, ch=H-pd.t-pd.b;
+
+  const fMax_plot = Math.max(f_max*1.6, fn_target*1.6, 60);
+  const tx = v => pd.l + v/fMax_plot*cw;
+  const midY = pd.t + ch/2;
+
+  // Background
+  ctx.fillStyle='#070f1a'; ctx.fillRect(pd.l,pd.t,cw,ch);
+
+  // Super-critical safe zone (0 ~ 0.7*f_idle)
+  const safe_sup_end = 0.7*f_idle;
+  ctx.fillStyle='rgba(61,220,132,0.15)';
+  ctx.fillRect(tx(0),pd.t, tx(safe_sup_end)-tx(0),ch);
+
+  // Danger / resonance zone (0.7*f_idle ~ 1.3*f_max)
+  const danger_lo = 0.7*f_idle, danger_hi = 1.3*f_max;
+  ctx.fillStyle='rgba(255,107,107,0.18)';
+  ctx.fillRect(tx(danger_lo),pd.t, tx(danger_hi)-tx(danger_lo),ch);
+
+  // Sub-critical safe zone (1.3*f_max ~)
+  ctx.fillStyle='rgba(77,159,255,0.12)';
+  ctx.fillRect(tx(danger_hi),pd.t, cw-(tx(danger_hi)-pd.l),ch);
+
+  // Vibration spectrum curve (conceptual bell)
+  ctx.strokeStyle='rgba(255,209,102,0.7)'; ctx.lineWidth=1.5;
+  ctx.beginPath();
+  for(let xi=0;xi<=cw;xi++){
+    const f=xi/cw*fMax_plot;
+    // Simplified vibration response: peaks at f_idle-based fundamentals
+    const resp = 0.2+
+      0.8*Math.exp(-0.5*((f-f_idle)/((f_idle||1)*0.15))**2)+
+      0.5*Math.exp(-0.5*((f-2*f_idle)/((f_idle||1)*0.12))**2)+
+      0.4*Math.exp(-0.5*((f-f_max)/((f_max||1)*0.08))**2);
+    const py=midY+ch*0.42*(1-Math.min(resp,1));
+    xi===0?ctx.moveTo(pd.l+xi,py):ctx.lineTo(pd.l+xi,py);
+  }
+  ctx.stroke();
+
+  // Amplitude response magnification curve
+  ctx.strokeStyle='rgba(255,150,60,0.5)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  for(let xi=0;xi<=cw;xi++){
+    const f=xi/cw*fMax_plot;
+    const r=fn_target>0?f/fn_target:0;
+    let H_mag;
+    const zeta=0.05;
+    if(Math.abs(r-1)<0.02) H_mag=8;
+    else H_mag=1/Math.sqrt((1-r*r)**2+(2*zeta*r)**2);
+    H_mag=Math.min(H_mag,8);
+    const py=pd.t+ch-Math.min(H_mag/8,1)*ch*0.85;
+    xi===0?ctx.moveTo(pd.l+xi,py):ctx.lineTo(pd.l+xi,py);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Key vertical lines
+  const lines=[
+    {f:f_idle, col:'#ffd166', lbl:`f_idle\n${f_idle.toFixed(1)}Hz`},
+    {f:f_max,  col:'#ff8866', lbl:`f_max\n${f_max.toFixed(1)}Hz`},
+    {f:0.7*f_idle, col:'rgba(61,220,132,0.6)', lbl:`0.7×f_idle`},
+    {f:1.3*f_max,  col:'rgba(77,159,255,0.6)', lbl:`1.3×f_max`},
+  ];
+  lines.forEach(l=>{
+    if(l.f<=0||l.f>fMax_plot*1.1) return;
+    ctx.strokeStyle=l.col; ctx.lineWidth=1; ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.moveTo(tx(l.f),pd.t); ctx.lineTo(tx(l.f),pd.t+ch); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=l.col; ctx.font='10px 微软雅黑'; ctx.textAlign='center';
+    const parts=l.lbl.split('\n');
+    parts.forEach((p,i)=>ctx.fillText(p,tx(l.f),pd.t-5-(parts.length-1-i)*13));
+  });
+
+  // fn_target (design point) — thick white line
+  if(fn_target>0 && fn_target<fMax_plot*1.1){
+    ctx.strokeStyle='#ffffff'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.moveTo(tx(fn_target),pd.t); ctx.lineTo(tx(fn_target),pd.t+ch); ctx.stroke();
+    ctx.fillStyle='#ffffff'; ctx.font='bold 11px 微软雅黑'; ctx.textAlign='center';
+    ctx.fillText(`fn=${fn_target.toFixed(2)}Hz`,tx(fn_target),pd.t+ch+14);
+  }
+
+  // X axis labels
+  ctx.fillStyle='#7a9cc0'; ctx.font='11px Courier New'; ctx.textAlign='center';
+  for(let i=0;i<=6;i++){
+    const f=i/6*fMax_plot;
+    ctx.fillText(f.toFixed(0),tx(f),pd.t+ch+28);
+  }
+  ctx.textAlign='center'; ctx.fillText('频率 f (Hz)',pd.l+cw/2,pd.t+ch+44);
+
+  // Y labels
+  ctx.textAlign='right'; ctx.font='10px 微软雅黑';
+  ctx.fillText('高',pd.l-6,pd.t+8);
+  ctx.fillText('低',pd.l-6,pd.t+ch-2);
+
+  ctx.save(); ctx.translate(16,pd.t+ch/2); ctx.rotate(-Math.PI/2);
+  ctx.textAlign='center'; ctx.font='11px 微软雅黑'; ctx.fillStyle='#7a9cc0';
+  ctx.fillText('振动响应幅值',0,0); ctx.restore();
+
+  // Zone labels
+  ctx.font='11px 微软雅黑'; ctx.textAlign='center';
+  const zw=(tx(safe_sup_end)-tx(0));
+  if(zw>50){ctx.fillStyle='rgba(61,220,132,0.7)';ctx.fillText('超临界\n安全区',tx(0)+zw/2,pd.t+ch*0.25);}
+  const dw=tx(danger_hi)-tx(danger_lo);
+  if(dw>50){ctx.fillStyle='rgba(255,107,107,0.8)';ctx.fillText('共振禁区',tx(danger_lo)+dw/2,pd.t+ch*0.25);}
+}
+
+// ── kr-fn 曲线
+function drawKrFn(m_eq, kr_design, fn_design){
+  const cv=document.getElementById('krfnChart');
+  const W=cv.offsetWidth||440, H=260;
+  const dpr=window.devicePixelRatio||1;
+  cv.width=W*dpr; cv.height=H*dpr;
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+
+  const pd={l:62,r:16,t:24,b:48};
+  const cw=W-pd.l-pd.r, ch=H-pd.t-pd.b;
+
+  const krMax=Math.max(2000, kr_design*1.8);
+  const fnMax=Math.min(150,(1/(2*Math.PI))*Math.sqrt(krMax*1000/m_eq));
+
+  const tx=kr=>pd.l+(kr/krMax)*cw;
+  const ty=fn=>pd.t+ch-(fn/fnMax)*ch;
+
+  ctx.fillStyle='#070f1a'; ctx.fillRect(pd.l,pd.t,cw,ch);
+  // grid
+  ctx.strokeStyle='#1a2d40'; ctx.lineWidth=0.8;
+  for(let i=0;i<=6;i++){ctx.beginPath();ctx.moveTo(pd.l+i/6*cw,pd.t);ctx.lineTo(pd.l+i/6*cw,pd.t+ch);ctx.stroke();}
+  for(let i=0;i<=5;i++){ctx.beginPath();ctx.moveTo(pd.l,pd.t+i/5*ch);ctx.lineTo(pd.l+cw,pd.t+i/5*ch);ctx.stroke();}
+
+  // curve fn = (1/2π)√(kr/m)
+  ctx.strokeStyle='#4d9fff'; ctx.lineWidth=2.2;
+  ctx.beginPath();
+  for(let xi=0;xi<=cw;xi++){
+    const kr=(xi/cw)*krMax;
+    const fn=(1/(2*Math.PI))*Math.sqrt(kr*1000/m_eq);
+    if(fn>fnMax) break;
+    const py=ty(fn);
+    xi===0?ctx.moveTo(pd.l+xi,py):ctx.lineTo(pd.l+xi,py);
+  }
+  ctx.stroke();
+
+  // design point
+  if(kr_design>0&&kr_design<=krMax&&fn_design>0&&fn_design<=fnMax){
+    ctx.strokeStyle='#ffd166'; ctx.lineWidth=1.2; ctx.setLineDash([4,3]);
+    ctx.beginPath();ctx.moveTo(tx(kr_design),pd.t);ctx.lineTo(tx(kr_design),ty(fn_design));ctx.stroke();
+    ctx.beginPath();ctx.moveTo(pd.l,ty(fn_design));ctx.lineTo(tx(kr_design),ty(fn_design));ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#ffd166'; ctx.beginPath();ctx.arc(tx(kr_design),ty(fn_design),6,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#070f1a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(tx(kr_design),ty(fn_design),6,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#ffd166'; ctx.font='bold 11px 微软雅黑'; ctx.textAlign='left';
+    ctx.fillText(`(${kr_design.toFixed(0)}, ${fn_design.toFixed(1)})`,tx(kr_design)+9,ty(fn_design)-5);
+  }
+
+  // axes
+  ctx.fillStyle='#7a9cc0'; ctx.font='11px Courier New'; ctx.textAlign='center';
+  for(let i=0;i<=6;i++) ctx.fillText((i/6*krMax).toFixed(0),pd.l+i/6*cw,pd.t+ch+14);
+  ctx.textAlign='center'; ctx.fillText('径向刚度 kr (N/mm)',pd.l+cw/2,pd.t+ch+32);
+  ctx.textAlign='right';
+  for(let i=0;i<=5;i++) ctx.fillText((i/5*fnMax).toFixed(0)+'Hz',pd.l-4,pd.t+ch-i/5*ch+4);
+  ctx.save();ctx.translate(14,pd.t+ch/2);ctx.rotate(-Math.PI/2);
+  ctx.textAlign='center';ctx.font='11px 微软雅黑';ctx.fillStyle='#7a9cc0';
+  ctx.fillText('固有频率 fn (Hz)',0,0);ctx.restore();
+
+  ctx.font='bold 12px 微软雅黑';ctx.fillStyle='#4d9fff';ctx.textAlign='center';
+  ctx.fillText(`fn = (1/2π)√(kr / ${m_eq})`,pd.l+cw/2,pd.t-6);
+}
+
+// ── 参考车型对比图（水平条形）
+function drawRef(kr_design){
+  const cv=document.getElementById('refChart');
+  const W=cv.offsetWidth||440, H=260;
+  const dpr=window.devicePixelRatio||1;
+  cv.width=W*dpr; cv.height=H*dpr;
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+
+  const n=REF.length;
+  const barH=Math.min(16,(H-60)/n-4);
+  const pd={l:130,r:16,t:20,b:36};
+  const cw=W-pd.l-pd.r, ch=H-pd.t-pd.b;
+  const krMax=2200;
+  const tx=kr=>pd.l+kr/krMax*cw;
+
+  ctx.fillStyle='#070f1a'; ctx.fillRect(pd.l,pd.t,cw,ch);
+  ctx.strokeStyle='#1a2d40'; ctx.lineWidth=0.5;
+  for(let i=0;i<=6;i++){const x=pd.l+i/6*cw;ctx.beginPath();ctx.moveTo(x,pd.t);ctx.lineTo(x,pd.t+ch);ctx.stroke();}
+
+  const rowH=(ch)/(n);
+  const colors=['#4d9fff','#3ddc84','#ffd166','#ff8866','#a78bfa'];
+  const cats=[...new Set(REF.map(r=>r.cat))];
+  REF.forEach((r,i)=>{
+    const y=pd.t+i*rowH+rowH/2;
+    const cIdx=cats.indexOf(r.cat)%colors.length;
+    const col=colors[cIdx];
+
+    // bar range
+    ctx.fillStyle=col+'44';
+    ctx.fillRect(tx(r.kr_lo),y-barH/2,tx(r.kr_hi)-tx(r.kr_lo),barH);
+    ctx.strokeStyle=col; ctx.lineWidth=1;
+    ctx.strokeRect(tx(r.kr_lo),y-barH/2,tx(r.kr_hi)-tx(r.kr_lo),barH);
+
+    // midpoint dot
+    const mid=(r.kr_lo+r.kr_hi)/2;
+    ctx.fillStyle=col; ctx.beginPath();ctx.arc(tx(mid),y,3,0,Math.PI*2);ctx.fill();
+
+    // label
+    ctx.fillStyle=col; ctx.font='10px 微软雅黑'; ctx.textAlign='right';
+    ctx.fillText(r.model,pd.l-5,y+3.5);
+  });
+
+  // design point vertical line
+  if(kr_design>0&&kr_design<krMax){
+    ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.setLineDash([5,3]);
+    ctx.beginPath();ctx.moveTo(tx(kr_design),pd.t);ctx.lineTo(tx(kr_design),pd.t+ch);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#ffffff'; ctx.font='bold 11px 微软雅黑'; ctx.textAlign='center';
+    ctx.fillText(`计算值 ${kr_design.toFixed(0)}`,tx(kr_design),pd.t+ch+20);
+
+    // Arrow
+    ctx.fillStyle='#ffffff'; ctx.beginPath();
+    ctx.moveTo(tx(kr_design),pd.t+ch+4);
+    ctx.lineTo(tx(kr_design)-5,pd.t+ch+10);
+    ctx.lineTo(tx(kr_design)+5,pd.t+ch+10);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // x axis
+  ctx.fillStyle='#7a9cc0'; ctx.font='10px Courier New'; ctx.textAlign='center';
+  for(let i=0;i<=6;i++) ctx.fillText((i/6*krMax).toFixed(0),pd.l+i/6*cw,pd.t+ch+14);
+
+  ctx.fillText('径向刚度 kr (N/mm)',pd.l+cw/2,pd.t+ch+32);
+}
+
+// ── 参考表格
+function buildRefTable(kr_design, m_eq){
+  const tbody=document.getElementById('ref_tbody');
+  let html='';
+  let matchMsg='';
+  REF.forEach(r=>{
+    const fn_lo=(1/(2*Math.PI))*Math.sqrt(r.kr_lo*1000/r.m);
+    const fn_hi=(1/(2*Math.PI))*Math.sqrt(r.kr_hi*1000/r.m);
+    const inRange=kr_design>=r.kr_lo*0.8&&kr_design<=r.kr_hi*1.2;
+    const rowCls=inRange?'class="match"':'';
+    let cmp='';
+    if(kr_design<r.kr_lo) cmp=`<span style="color:#ff8866">低 ${(r.kr_lo-kr_design).toFixed(0)}↓</span>`;
+    else if(kr_design>r.kr_hi) cmp=`<span style="color:#ffd166">高 ${(kr_design-r.kr_hi).toFixed(0)}↑</span>`;
+    else cmp=`<span style="color:#3ddc84">✓ 落在区间内</span>`;
+    if(inRange) matchMsg+=r.model+'、';
+    html+=`<tr ${rowCls}><td>${r.cat}</td><td>${r.model}</td>`+
+      `<td class="hi">${r.kr_lo} ~ ${r.kr_hi}</td>`+
+      `<td style="color:#7a9cc0;font-family:var(--mono)">${fn_lo.toFixed(1)} ~ ${fn_hi.toFixed(1)}</td>`+
+      `<td>${cmp}</td></tr>`;
+  });
+  tbody.innerHTML=html;
+  const rm=document.getElementById('ref_match');
+  if(matchMsg) rm.textContent='当前计算值与以下车型刚度区间吻合：'+matchMsg.slice(0,-1);
+  else if(kr_design>0) rm.textContent='当前计算值 '+kr_design.toFixed(0)+' N/mm 未落入任何参考车型区间，请检查参数是否合理。';
+  else rm.textContent='—';
+}
+
+// 全局输入监听
+document.querySelectorAll('input[type=number],select').forEach(el=>{
+  if(el.id!=='Fr'||document.getElementById('Fr_mode')?.value!=='auto')
+    el.addEventListener('change',calc);
+});
+
+calc();
+window.addEventListener('resize',()=>calc());
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+if (e.key === 'F12' || 
+(e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+(e.ctrlKey && e.key === 'U') ||
+(e.ctrlKey && e.key === 'S')) {
+e.preventDefault();
+return false;
+}
+});
+
+</script>
+<script>
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    if (e.key === 'F12' || 
+        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+        (e.ctrlKey && e.key === 'U') ||
+        (e.ctrlKey && e.key === 'S')) {
+      e.preventDefault();
+      return false;
+    }
+  });
+</script>
+
+</body>
+</html>
